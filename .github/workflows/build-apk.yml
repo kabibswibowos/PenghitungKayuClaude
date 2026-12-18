@@ -16,6 +16,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: extracted/Claude
     env:
       KEYSTORE_BASE64:   ${{ secrets.KEYSTORE_BASE64 }}
       KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -73,7 +76,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: PenghitungKayu-APK
-          path: dist/*.apk
+          path: extracted/Claude/dist/*.apk
           if-no-files-found: error
           retention-days: 90
 
