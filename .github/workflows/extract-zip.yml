@@ -1,0 +1,54 @@
+name: Auto Extract Zip
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '*.zip'
+      - 'incoming/*.zip'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract zip files
+        run: |
+          shopt -s nullglob
+          found=0
+
+          for f in *.zip incoming/*.zip; do
+            [ -e "$f" ] || continue
+            found=1
+
+            base="$(basename "$f" .zip)"
+            target="extracted/$base"
+            mkdir -p "$target"
+
+            unzip -o "$f" -d "$target"
+            rm -f "$f"
+          done
+
+          if [ "$found" -eq 0 ]; then
+            echo "Tidak ada file .zip ditemukan di root atau incoming/."
+          fi
+
+      - name: Commit and push extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: extract uploaded zip"
+            git push
+          else
+            echo "Tidak ada perubahan untuk di-commit."
+          fi
