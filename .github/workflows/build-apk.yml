@@ -17,20 +17,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      # Rahasia → tab "Secrets". KEY_ALIAS boleh di tab "Variables" atau "Secrets".
       KEYSTORE_BASE64:   ${{ secrets.KEYSTORE_BASE64 }}
       KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-       VERSION_NAME:      ${{ inputs.version_name || vars.VERSION_NAME || '1.0.0' }}
+      KEY_PASSWORD:      ${{ secrets.KEY_PASSWORD || secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS:         ${{ vars.KEY_ALIAS || secrets.KEY_ALIAS || 'belgindo' }}
+      VERSION_NAME:      ${{ inputs.version_name || vars.VERSION_NAME || '1.0.0' }}
       VERSION_CODE:      ${{ github.run_number }}
 
     steps:
       - name: Ambil kode
         uses: actions/checkout@v4
 
-      - name: Cek pengaturan Secrets dan Variables
+      - name: Cek pengaturan Secrets
         run: |
           gagal=0
-          for nama in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_PASSWORD KEY_ALIAS; do
+          for nama in KEYSTORE_BASE64 KEYSTORE_PASSWORD; do
             if [ -z "${!nama}" ]; then
               echo "::error::$nama belum diisi di Settings → Secrets and variables → Actions"
               gagal=1
