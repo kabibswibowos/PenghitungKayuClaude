@@ -1,4 +1,4 @@
-name: Build Signed APK (No Alias / Key Pass)
+name: Build Signed APK
 
 on:
   workflow_dispatch:
@@ -13,6 +13,10 @@ on:
 
 permissions:
   contents: read
+
+defaults:
+  run:
+    working-directory: .
 
 jobs:
   build:
@@ -38,7 +42,7 @@ jobs:
           STORE_PASS: ${{ secrets.KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_B64" ] || [ -z "$STORE_PASS" ]; then
-            echo "Error: KEYSTORE_BASE64 dan KEYSTORE_PASSWORD (atau ANDROID_KEYSTORE_PASSWORD) wajib diisi."
+            echo "Error: Isi KEYSTORE_BASE64 dan KEYSTORE_PASSWORD di Settings > Secrets and variables > Actions."
             exit 1
           fi
 
@@ -55,16 +59,15 @@ jobs:
           fi
 
           if [ -z "$DETECTED_ALIAS" ]; then
-            echo "Error: Tidak bisa membaca alias dari keystore. Cek KEYSTORE_BASE64 dan password store."
+            echo "Error: Alias tidak terbaca. Cek KEYSTORE_BASE64 dan KEYSTORE_PASSWORD."
             exit 1
           fi
 
           echo "KS_PATH=$KS_PATH" >> "$GITHUB_ENV"
           echo "STORE_PASS=$STORE_PASS" >> "$GITHUB_ENV"
           echo "DETECTED_ALIAS=$DETECTED_ALIAS" >> "$GITHUB_ENV"
-          echo "Alias terdeteksi: $DETECTED_ALIAS"
 
-      - name: Build signed release APK
+      - name: Build release APK
         env:
           ORG_GRADLE_PROJECT_RELEASE_STORE_FILE: ${{ env.KS_PATH }}
           ORG_GRADLE_PROJECT_RELEASE_STORE_PASSWORD: ${{ env.STORE_PASS }}
@@ -78,7 +81,7 @@ jobs:
             gradle assembleRelease --no-daemon --stacktrace
           fi
 
-      - name: Sign APK with apksigner (fallback safety)
+      - name: Sign APK with apksigner
         run: |
           BUILD_TOOLS=$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)
           APKSIGNER="$BUILD_TOOLS/apksigner"
@@ -95,12 +98,7 @@ jobs:
               "$apk"
           done
 
-          for apk in app/build/outputs/apk/release/*.apk; do
-            [ -e "$apk" ] || continue
-            "$APKSIGNER" verify --print-certs "$apk" || true
-          done
-
-      - name: Upload Signed Release APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: PenghitungKayu-release-signed-apk
@@ -111,4 +109,5 @@ jobs:
 
       - name: Clean up keystore
         if: always()
-        run: rm -rf "$RUNNER_TEMP/keystore"
+        working-directory: .
+        run: rm -rf "$RUNNER_TEMP/keystore" "$RUNNER_TEMP"/*.jks "$RUNNER_TEMP"/*.keystore
