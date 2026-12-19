@@ -1,6 +1,3 @@
-Tempelkan kode berikut ke file **`.github/workflows/build-apk.yml`** di repository **`PenghitungKayuClaude`** (ganti seluruh isinya, lalu klik **Commit changes**):
-
-```yaml
 name: Build Signed APK
 
 on:
@@ -121,5 +118,3 @@ jobs:
         if: always()
         working-directory: .
         run: rm -rf "$RUNNER_TEMP/keystore" "$RUNNER_TEMP"/*.jks "$RUNNER_TEMP"/*.keystore
-
-```
