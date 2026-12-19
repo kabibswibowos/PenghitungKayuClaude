@@ -1,0 +1,50 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Dibaca dari environment (diisi oleh GitHub Actions, lihat .github/workflows/build-apk.yml)
+def keystorePath = System.getenv("KEYSTORE_PATH")
+def versiNama    = System.getenv("VERSION_NAME") ?: "1.0.0"
+def versiKode    = (System.getenv("VERSION_CODE") ?: "1").toInteger()
+
+android {
+    namespace 'com.belgindo.penghitungkayu'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.belgindo.penghitungkayu"
+        minSdk 21
+        targetSdk 34
+        versionCode versiKode
+        versionName versiNama
+    }
+
+    signingConfigs {
+        release {
+            if (keystorePath) {
+                storeFile file(keystorePath)
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias System.getenv("KEY_ALIAS") ?: "belgindo"
+                keyPassword System.getenv("KEY_PASSWORD") ?: System.getenv("KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Tanpa keystore (build lokal) → pakai tanda tangan debug agar tetap bisa dipasang.
+            signingConfig keystorePath ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}
